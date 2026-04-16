@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise Financeira</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#f0f4fb; --card:#fff; --primary:#6366f1; --purple:#8b5cf6;
+      --green:#10b981; --red:#ef4444; --amber:#f59e0b; --blue:#3b82f6;
+      --pink:#ec4899; --teal:#14b8a6;
+      --g100:#f1f5f9; --g200:#e2e8f0; --g300:#cbd5e1; --g400:#94a3b8;
+      --g500:#64748b; --g600:#475569; --g700:#334155; --g800:#1e293b; --g900:#0f172a;
+      --r:16px; --rsm:10px; --sh:0 4px 24px rgba(0,0,0,.07); --shm:0 8px 32px rgba(0,0,0,.10);
+    }
+    body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--g800); min-height:100vh; -webkit-font-smoothing:antialiased; }
+
+    /* HEADER */
+    .header { background:linear-gradient(135deg,#4f46e5,#7c3aed,#a855f7); padding:40px 20px 36px; text-align:center; color:#fff; }
+    .header-emoji { font-size:48px; margin-bottom:12px; display:block; }
+    .header h1 { font-size:26px; font-weight:800; letter-spacing:-.5px; margin-bottom:8px; }
+    .header p  { font-size:15px; opacity:.82; max-width:400px; margin:0 auto; line-height:1.5; }
+
+    /* CONTAINER */
+    .container { max-width:680px; margin:0 auto; padding:24px 16px 48px; }
+
+    /* CARD */
+    .card { background:var(--card); border-radius:var(--r); padding:22px 20px; margin-bottom:14px; box-shadow:var(--sh); }
+    .card-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--g400); margin-bottom:14px; }
+
+    /* UPLOAD */
+    .upload-zone { border:2px dashed var(--g300); border-radius:14px; padding:28px 20px; text-align:center; cursor:pointer; transition:border-color .2s,background .2s; position:relative; }
+    .upload-zone:hover,.upload-zone.drag-over { border-color:var(--primary); background:#eff0ff; }
+    .upload-zone input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+    .up-icon  { font-size:32px; margin-bottom:10px; }
+    .up-title { font-size:14px; font-weight:600; color:var(--g700); margin-bottom:4px; }
+    .up-sub   { font-size:12px; color:var(--g400); }
+    .file-list { margin-top:12px; }
+    .file-item { display:flex; align-items:center; gap:8px; padding:9px 12px; background:var(--g100); border-radius:8px; margin-bottom:6px; font-size:13px; }
+    .fi-name { flex:1; color:var(--g700); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .fi-size { font-size:11px; color:var(--g400); }
+    .fi-remove { background:none; border:none; cursor:pointer; color:var(--g400); font-size:15px; padding:0; line-height:1; transition:color .15s; }
+    .fi-remove:hover { color:var(--red); }
+
+    /* INFO BOX */
+    .info-box { background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:13px 16px; color:#1d4ed8; font-size:13px; margin-bottom:14px; line-height:1.6; }
+    .error-box { background:#fef2f2; border:1.5px solid #fecaca; border-radius:10px; padding:13px 16px; color:#dc2626; font-size:13px; margin-bottom:14px; display:none; }
+
+    /* BUTTON */
+    .btn-primary { width:100%; padding:15px; background:linear-gradient(135deg,var(--primary),var(--purple)); color:#fff; border:none; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer; transition:opacity .18s,transform .12s; }
+    .btn-primary:hover:not(:disabled) { opacity:.9; }
+    .btn-primary:active:not(:disabled) { transform:scale(.985); }
+    .btn-primary:disabled { opacity:.45; cursor:not-allowed; }
+
+    /* LOADING */
+    #loading-section { display:none; }
+    .loading-card { text-align:center; padding:40px 20px; }
+    .spinner { width:44px; height:44px; border:4px solid var(--g200); border-top-color:var(--primary); border-radius:50%; animation:spin .75s linear infinite; margin:0 auto 18px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .loading-title { font-size:16px; font-weight:600; color:var(--g800); margin-bottom:6px; }
+    .loading-sub   { font-size:13px; color:var(--g400); }
+
+    /* RESULTS */
+    #results { display:none; }
+    .btn-back { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; background:#fff; border:1.5px solid var(--g200); border-radius:10px; font-size:13px; font-weight:500; color:var(--g600); cursor:pointer; margin-bottom:14px; transition:all .15s; }
+    .btn-back:hover { border-color:var(--primary); color:var(--primary); }
+
+    /* BANNER */
+    .banner { background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; border-radius:var(--r); padding:20px 22px; margin-bottom:14px; box-shadow:var(--shm); }
+    .banner-month { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; opacity:.7; margin-bottom:8px; }
+    .banner-text  { font-size:14px; line-height:1.65; opacity:.93; }
+
+    /* SUMMARY ROW */
+    .summary-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+    .sum-card { background:var(--card); border-radius:14px; padding:16px; box-shadow:var(--sh); text-align:center; }
+    .s-icon   { font-size:22px; margin-bottom:4px; }
+    .s-label  { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--g400); margin-bottom:4px; }
+    .s-amount { font-size:17px; font-weight:800; }
+    .s-income  .s-amount { color:var(--green); }
+    .s-expense .s-amount { color:var(--red); }
+    .s-balance .s-amount { color:var(--primary); }
+
+    /* SECTION HEADER */
+    .sec-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .sh-icon { font-size:22px; }
+    .sec-header h3 { font-size:15px; font-weight:700; flex:1; }
+    .sh-total { font-size:16px; font-weight:800; }
+    .sh-total.green { color:var(--green); }
+    .sh-total.red   { color:var(--red); }
+
+    /* TX ROW */
+    .tx-row { display:flex; align-items:center; padding:9px 0; border-bottom:1px solid var(--g100); }
+    .tx-row:last-child { border-bottom:none; }
+    .tx-date { font-size:11px; color:var(--g400); width:40px; flex-shrink:0; }
+    .tx-desc { flex:1; font-size:13px; color:var(--g700); padding:0 10px; line-height:1.4; }
+    .tx-amt  { font-size:13px; font-weight:700; flex-shrink:0; }
+    .tx-amt.pos { color:var(--green); }
+    .tx-amt.neg { color:var(--g500); }
+
+    /* CAT BARS */
+    .cat-bar-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--g100); }
+    .cat-bar-row:last-child { border-bottom:none; }
+    .cat-emoji { font-size:18px; width:26px; flex-shrink:0; text-align:center; }
+    .cat-info  { flex:1; }
+    .cat-name  { font-size:13px; font-weight:600; color:var(--g700); margin-bottom:5px; }
+    .bar-bg    { height:5px; background:var(--g100); border-radius:3px; overflow:hidden; }
+    .bar-fill  { height:100%; border-radius:3px; }
+    .cat-right { text-align:right; flex-shrink:0; }
+    .cat-total { font-size:14px; font-weight:800; color:var(--g800); }
+    .cat-pct   { font-size:11px; color:var(--g400); }
+
+    /* CAT DETAIL GRID */
+    .cat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .cat-detail-card { background:var(--card); border-radius:14px; padding:16px; box-shadow:var(--sh); }
+    .cd-head   { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+    .cd-icon   { font-size:20px; }
+    .cd-name   { font-size:12px; font-weight:700; color:var(--g500); text-transform:uppercase; letter-spacing:.4px; }
+    .cd-amount { font-size:20px; font-weight:800; color:var(--g800); margin-bottom:2px; }
+    .cd-meta   { font-size:11px; color:var(--g400); margin-bottom:6px; }
+    .cd-bar-bg { height:4px; background:var(--g100); border-radius:2px; overflow:hidden; margin-bottom:8px; }
+    .cd-bar-fill { height:100%; border-radius:2px; }
+    .toggle-link { font-size:11px; color:var(--primary); cursor:pointer; display:inline-block; }
+    .toggle-link:hover { text-decoration:underline; }
+    .cd-txs { display:none; margin-top:8px; }
+    .cd-txs.open { display:block; }
+    .cd-tx-row { display:flex; align-items:flex-start; gap:6px; padding:5px 0; border-bottom:1px solid var(--g100); font-size:11px; }
+    .cd-tx-row:last-child { border-bottom:none; }
+    .cd-tx-date { color:var(--g400); width:34px; flex-shrink:0; padding-top:1px; }
+    .cd-tx-desc { flex:1; color:var(--g600); line-height:1.4; }
+    .cd-tx-amt  { font-weight:700; color:var(--g700); flex-shrink:0; }
+
+    /* BALANCE */
+    .balance-card { background:var(--g900); color:#fff; border-radius:var(--r); padding:26px 22px; margin-bottom:14px; text-align:center; box-shadow:var(--shm); }
+    .bal-label  { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; opacity:.5; margin-bottom:8px; }
+    .bal-badge  { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; margin-bottom:12px; }
+    .bal-badge.pos { background:rgba(16,185,129,.18); color:#34d399; }
+    .bal-badge.neg { background:rgba(239,68,68,.18); color:#f87171; }
+    .bal-amount { font-size:42px; font-weight:900; letter-spacing:-1px; margin-bottom:6px; }
+    .bal-amount.pos { color:#34d399; }
+    .bal-amount.neg { color:#f87171; }
+    .bal-desc   { font-size:13px; opacity:.55; }
+
+    /* SAVE */
+    .btn-save { width:100%; padding:13px; background:var(--g100); color:var(--g600); border:1.5px solid var(--g200); border-radius:12px; font-size:14px; font-weight:600; cursor:pointer; transition:all .18s; margin-bottom:12px; }
+    .btn-save:hover { background:var(--g200); color:var(--g800); }
+
+    @media(max-width:480px){
+      .summary-row,.cat-grid { grid-template-columns:1fr; }
+      .header h1 { font-size:22px; }
+      .bal-amount { font-size:34px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-emoji">💰</span>
+  <h1>Análise Financeira</h1>
+  <p>Suba seus extratos e veja para onde seu dinheiro foi, sem precisar de conta em lugar nenhum</p>
+</div>
+
+<div class="container">
+
+  <!-- SETUP -->
+  <div id="setup-section">
+    <div class="card">
+      <div class="card-label">📁 Seus Extratos &amp; Faturas</div>
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="file-input" multiple accept=".csv,.txt,.ofx,.tsv,.xlsx,.xls" />
+        <div class="up-icon">📂</div>
+        <div class="up-title">Clique ou arraste os arquivos aqui</div>
+        <div class="up-sub">Conta corrente + cartão de crédito &nbsp;·&nbsp; Excel, CSV, OFX, TXT</div>
+      </div>
+      <div class="file-list" id="file-list"></div>
+    </div>
+
+    <div class="info-box">
+      💡 <strong>Funciona 100% no seu navegador</strong> — nenhum dado é enviado para a internet. A análise acontece direto aqui, sem conta, sem API key.
+    </div>
+
+    <div class="error-box" id="error-box"></div>
+
+    <button class="btn-primary" onclick="startAnalysis()">✨ &nbsp;Analisar meus gastos</button>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading-section">
+    <div class="card loading-card">
+      <div class="spinner"></div>
+      <div class="loading-title">Analisando suas transações…</div>
+      <div class="loading-sub">Classificando cada gasto. Só um segundo!</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <button class="btn-back" onclick="resetApp()">← Nova análise</button>
+    <div id="results-content"></div>
+    <button class="btn-save" onclick="saveAsImage()">📸 &nbsp;Salvar como imagem</button>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  UPLOAD
+// ══════════════════════════════════════════════════════════════
+let uploadedFiles = [];
+const fileInput  = document.getElementById('file-input');
+const uploadZone = document.getElementById('upload-zone');
+const fileListEl = document.getElementById('file-list');
+
+fileInput.addEventListener('change', e => { addFiles([...e.target.files]); fileInput.value=''; });
+uploadZone.addEventListener('dragover',  e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag-over'); addFiles([...e.dataTransfer.files]); });
+
+function addFiles(files){ files.forEach(f=>{ if(!uploadedFiles.find(x=>x.name===f.name)) uploadedFiles.push(f); }); renderFileList(); }
+function removeFile(name){ uploadedFiles=uploadedFiles.filter(f=>f.name!==name); renderFileList(); }
+function renderFileList(){
+  if(!uploadedFiles.length){ fileListEl.innerHTML=''; return; }
+  fileListEl.innerHTML=uploadedFiles.map(f=>`
+    <div class="file-item">
+      <span>📄</span><span class="fi-name">${h(f.name)}</span>
+      <span class="fi-size">${(f.size/1024).toFixed(0)} KB</span>
+      <button class="fi-remove" onclick="removeFile('${h(f.name)}')">✕</button>
+    </div>`).join('');
+}
+function readText(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=rej; r.readAsText(file,'utf-8'); }); }
+function readBuffer(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=rej; r.readAsArrayBuffer(file); }); }
+function isExcel(file){ return /\.(xlsx|xls)$/i.test(file.name); }
+
+function parseXLSX(buffer) {
+  const wb   = XLSX.read(buffer, { type: 'array', cellDates: true });
+  const allTxs = [];
+  // Processa todas as abas — cada aba pode ser um extrato diferente
+  for (const sheetName of wb.SheetNames) {
+    const ws  = wb.Sheets[sheetName];
+    const csv = XLSX.utils.sheet_to_csv(ws, { blankrows: false });
+    if (csv.trim().length > 10) {
+      const txs = parseCSV(csv);
+      allTxs.push(...txs);
+    }
+  }
+  return allTxs;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CATEGORIES — keywords (lowercased, will match substrings)
+// ══════════════════════════════════════════════════════════════
+const CATS = [
+  {
+    key:'alimentacao', name:'Alimentação', icon:'🍔', color:'#6366f1',
+    words:['ifood','rappi','uber eats','mcdonalds','mc donalds','burger king','outback','subway','giraffas','bob\'s','pizza','sushi','temaki','churrasco','padaria','bakery','cafe','café','cafeteria','lanchonete','restaurante','snack','açougue','frigorífico','hortifruti','feira','supermercado','mercado','atacadão','assaí','carrefour','extra','pão de açúcar','veran','mundial','prezunic','starbucks','kopenhagen','cacau show','habibs','habib','taco bell','kfc','popeyes','bk ','coxinha','boteco','bistrô','degustação','disk pizza','dominos','dominó','papa john','china in','chi-na','wok','comida','alimento','delivery de']
+  },
+  {
+    key:'transporte', name:'Transporte', icon:'🚗', color:'#8b5cf6',
+    words:['uber','99pop','99taxi','taxi','cabify','lyft','buser','gol ','latam','azul ','tam ','combustivel','combustível','gasolina','etanol','diesel','posto ','shell','ipiranga','br distribuidora','petrobras','reposição','estacionamento','parking','parkshopping','autotrip','sem parar','conectcar','veloe','move mais','bilhete único','bilhete unico','metrô','metro ','trem ','ônibus','onibus','sptu','brt','cptm','topbio','itaim','detran','ipva','dpvat','licenci','vistoria','manutenção auto','revisão auto','borracharia','pneu','auto peças','oficina']
+  },
+  {
+    key:'moradia', name:'Moradia', icon:'🏠', color:'#10b981',
+    words:['aluguel','condomínio','condominio','administradora','imobiliária','imobiliaria','água','sabesp','copasa','caesb','cedae','sanepar','embasa','luz ','energia','cemig','enel','light ','coelba','copel','celpe','celg','gás ','cegás','comgas','naturgy','internet','claro residência','net ','tim ','vivo ','oi ','sky ','embratel','iptu','taxa de lixo','seguro resid','seguro imov','condomin','zelador','reforma','pintura','encanador','eletricista','síndico','sindicato cond','mobilia','movel','móvel','ikea','tok stok','leroy','telhanorte']
+  },
+  {
+    key:'lazer', name:'Lazer', icon:'🎉', color:'#f59e0b',
+    words:['netflix','spotify','amazon prime','prime video','disney','hbo','globoplay','deezer','youtube premium','twitch','steam','epicgames','playstation','xbox','nintendo','cinema','cineflix','cinemark','cinepolis','ingresso.com','sympla','eventbrite','show ','teatro','museu','parque','flipflop','bar ','boteco','barzinho','pub ','balada','festa ','academia','smartfit','bodytech','bluefit','fit','crossfit','pilates','zumba','natação','yoga','golfe','boliche','karting','viagem','hotel','hostel','airbnb','booking','trivago','decolar','passagem','aeroporto','rodoviária','turismo','passeio','lazer']
+  },
+  {
+    key:'saude', name:'Saúde', icon:'🏥', color:'#ef4444',
+    words:['farmácia','farmacia','drogaria','droga','ultrafarma','panvel','pacheco','nissei','raia','drogasil','pague menos','medicar','médico','medico','clinica','clínica','hospital','ubs','upa','consulta','exame','laborat','analises','analises clinicas','dentista','odont','ortodon','plano de saúde','plano de saude','unimed','bradesco saúde','sulamerica saude','amil','hapvida','notredame','gndi','carisma','fisio','terapia','psicólogo','psicologo','psiquiatra','nutricionista','academia médica','cirurgia','internação','remédio','medicament','vitamina','suplemento']
+  },
+  {
+    key:'compras', name:'Compras', icon:'🛍️', color:'#3b82f6',
+    words:['amazon','mercado livre','shopee','magalu','magazine luiza','americanas','submarino','extra.com','casas bahia','fast shop','kalunga','lebes','riachuelo','renner','c&a ','hm ','h&m','zara ','forever 21','marisa','cea ','leader','centauro','netshoes','dafiti','kanui','olook','arezzo','anacapri','schutz','osklen','ellus','forum ','colcci','adidas','nike','puma','melissa','havaianas','shein','aliexpress','wish ','wish.','eletronics','eletrônico','eletrodomestico','computador','celular','iphone','samsung','notebook','tablet','ipad','apple store','fnac','kabum','pichau','info store','loja','shopping','outlet']
+  },
+  {
+    key:'educacao', name:'Educação', icon:'📚', color:'#ec4899',
+    words:['escola','faculdade','universidade','usp','unicamp','unesp','puc ','mackenzie','ibmec','insper','fgv ','espm','anhanguera','kroton','estácio','estacio','unip ','unicsul','uninove','senai','sesi','sesc ','senac','sebrae','curso','cursos','udemy','coursera','duolingo','babbel','descomplica','grancursos','apostila','livro','livraria','livraria cultura','saraiva','amazon livro','editora','biblioteca','colégio','colegio','mensalidade escola','material escolar','uniforme','matrícula','matricula','creche','berçário','berçario']
+  }
+];
+
+const INCOME_WORDS = [
+  'salário','salario','salario ref','sal ref','pagamento salário','pgto salário',
+  'remuneração','remuneracao','pró-labore','pro labore','prolabore',
+  'comissão','comissao','honorários','honorarios','freelance','free lance',
+  'renda','rendimento','dividendo','dividendos','lucro distribuído','lucro distribuido',
+  'irpf','restituição irpf','restituição ir','declaração ir',
+  'alugueis recebidos','aluguel recebido','receita ','faturamento',
+  'deposito contratante','pagamento contratante','pagamento cliente',
+  'ted recebida','pix recebido','portabilidade salário','portabilidade salario'
+];
+
+// Nomes de bancos em entradas positivas = portabilidade de salário
+const BANK_NAMES = [
+  'nubank','c6 bank','banco c6','xp investimentos','xp invest','btg pactual',
+  'banco btg','banco inter','inter bank','bradesco','itaú ','itau ','santander',
+  'banco do brasil','bb ','caixa econômica','caixa economica','sicoob','sicredi',
+  'will bank','neon banco','banco neon','next bank','sofisa','agibank','bs2 ',
+  'banco bs2','modalmais','genial','avenue','warren','toro invest','orama','órama',
+  'portabilidade'
+];
+
+// Pagamentos de fatura de cartão → já foram contados nas transações do cartão
+const IGNORE_CC_BILL = [
+  'pagamento fatura','pag fatura','pgto fatura','pagto fatura',
+  'fat cartao','fat cartão','pgto fat cartao','pgto fat cartão',
+  'fatura cartão','fatura cartao','fatura de cartão','fatura de cartao',
+  'pagamento cartão','pagamento cartao',
+  'debito fatura','débito fatura','lançamento fatura','lanc fatura'
+];
+
+// Transferências para contas de investimento / conta própria → ignorar
+const IGNORE_INVEST = [
+  'xp investimentos','xp invest','rico ','nuinvest','nu invest',
+  'btg invest','inter invest','genial invest','warren invest','trend invest',
+  'avenue invest','modalmais','toro invest','órama','orama','easynvest',
+  'ted própria','ted propria','doc próprio','doc proprio',
+  'transf própria','transf propria','transf entre contas','transferência própria',
+  'conta investimento','conta invest','aplicação automática','aplicacao automatica',
+  'cdb ','cdb-','lci ','lca ','tesouro direto','fundo de investimento'
+];
+
+const IGNORE_INCOME = [
+  'pix enviado','transferência enviada','transferencia enviada','ted enviada',
+  'doc enviado','pagamento efetuado','debito','débito','compra ','saque',
+  'estorno','reembolso parcial','devolução','devolucao','cashback'
+];
+
+// ══════════════════════════════════════════════════════════════
+//  PARSERS
+// ══════════════════════════════════════════════════════════════
+
+// Generic CSV parser — handles comma and semicolon delimiters
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return [];
+
+  // Detect delimiter (sample a few lines for reliability)
+  const sample = lines.slice(0, 5).join('\n');
+  const delim = (sample.split(';').length > sample.split(',').length) ? ';' : ',';
+
+  const rows = lines.map(l => splitCSVLine(l, delim));
+
+  // Auto-detect header row: varre as primeiras 20 linhas buscando
+  // a que contém palavras-chave de cabeçalho (data, valor, entrada, etc.)
+  const HEADER_KEYWORDS = ['data','date','valor','amount','entrada','saída','saida',
+    'débito','debito','crédito','credito','descrição','descricao','histórico',
+    'historico','título','titulo','lançamento','lancamento','memo'];
+  let headerIdx = 0;
+  for (let i = 0; i < Math.min(20, rows.length); i++) {
+    const cells = rows[i].map(c => c.toLowerCase().trim());
+    const matches = cells.filter(c => HEADER_KEYWORDS.some(k => c.includes(k))).length;
+    if (matches >= 2) { headerIdx = i; break; }
+  }
+
+  const header = rows[headerIdx].map(c => c.toLowerCase().trim());
+
+  // Try to locate date, description, amount columns
+  const dateIdx  = findCol(header, ['data','date','dt lançamento','lançamento','lancamento','dt mov','data mov','data pgto','data transação','dt transacao','data transacao']);
+  const descIdx  = findCol(header, ['descrição','descricao','description','histórico','historico','memo','estabelecimento','título','titulo','transação','transacao','detalhe','detalhamento','identificação']);
+  const amtIdx   = findCol(header, ['valor','amount','vlr','value','crédito/débito','credito/debito','crédito / débito','lançamento (r$)','lancamento']);
+  const amtInIdx = findCol(header, ['crédito','credito','entrada','credit','valor entrada','vl entrada']);
+  const amtOutIdx= findCol(header, ['débito','debito','saída','debit','valor saída','vl saida']);
+
+  const txs = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.length < 2) continue;
+
+    let date = dateIdx >= 0 ? row[dateIdx] : '';
+    let desc = descIdx >= 0 ? row[descIdx] : '';
+    let amount = 0;
+
+    if (amtInIdx >= 0 || amtOutIdx >= 0) {
+      const inVal  = amtInIdx  >= 0 ? parseAmt(row[amtInIdx])  : 0;
+      const outVal = amtOutIdx >= 0 ? parseAmt(row[amtOutIdx]) : 0;
+      amount = inVal > 0 ? inVal : -Math.abs(outVal);
+    } else if (amtIdx >= 0) {
+      amount = parseAmt(row[amtIdx]);
+    } else {
+      // fallback: last numeric column
+      for (let j = row.length - 1; j >= 0; j--) {
+        const v = parseAmt(row[j]);
+        if (!isNaN(v) && v !== 0) { amount = v; break; }
+      }
+    }
+
+    // Skip header-like rows and zero
+    if (!desc || amount === 0) continue;
+
+    date = normalizeDate(date);
+    txs.push({ date, desc: cleanDesc(desc), amount });
+  }
+  return txs;
+}
+
+// OFX parser
+function parseOFX(text) {
+  const txs = [];
+  const stmtBlocks = text.match(/<STMTTRN>[\s\S]*?<\/STMTTRN>/gi) || [];
+  for (const block of stmtBlocks) {
+    const dateRaw = (block.match(/<DTPOSTED>([\d]+)/i) || [])[1] || '';
+    const memo    = (block.match(/<MEMO>(.*)/i)  || (block.match(/<NAME>(.*)/i)) || [])[1] || '';
+    const amtRaw  = (block.match(/<TRNAMT>([\-\d.,]+)/i) || [])[1] || '0';
+    const date    = normalizeDate(dateRaw);
+    const amount  = parseFloat(amtRaw.replace(',','.'));
+    if (memo && amount !== 0) txs.push({ date, desc: cleanDesc(memo), amount });
+  }
+  return txs;
+}
+
+function autoparse(text) {
+  const t = text.trim();
+  if (/<OFX/i.test(t) || /<STMTTRN>/i.test(t)) return parseOFX(t);
+  return parseCSV(t);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CLASSIFIER
+// ══════════════════════════════════════════════════════════════
+function classify(tx) {
+  const low = tx.desc.toLowerCase();
+
+  // ── ENTRADAS (positivo) ──────────────────────────────────
+  if (tx.amount > 0) {
+    // Abaixo de R$1.000 → sempre ignora (ressarcimento pessoal, troco, etc.)
+    if (tx.amount < 1000) return 'ignore';
+    // Portabilidade: entrada grande com nome de banco → renda própria de outra conta
+    if (BANK_NAMES.some(w => low.includes(w))) return 'income_portabilidade';
+    // Entrada grande sem match de categoria de gasto → renda
+    const isExpenseCat = CATS.some(c => c.words.some(w => low.includes(w)));
+    if (!isExpenseCat) return 'income';
+    return 'ignore';
+  }
+
+  // ── SAÍDAS (negativo) ────────────────────────────────────
+  const amt = Math.abs(tx.amount);
+  if (amt < 0.01) return 'ignore';
+
+  // Pagamento de fatura de cartão → já contado nas transações do cartão
+  if (IGNORE_CC_BILL.some(w => low.includes(w))) return 'ignore';
+
+  // Transferência para investimento / conta própria → não é gasto
+  if (IGNORE_INVEST.some(w => low.includes(w))) return 'ignore';
+
+  // Classificar em categoria
+  let bestCat = null, bestScore = 0;
+  for (const cat of CATS) {
+    const score = cat.words.filter(w => low.includes(w)).length;
+    if (score > bestScore) { bestScore = score; bestCat = cat.key; }
+  }
+  return bestCat || 'outros';
+}
+
+// Detecta o banco da portabilidade para montar o label
+function portabilidadeLabel(desc) {
+  const low = desc.toLowerCase();
+  const bankMap = {
+    'nubank':'Nubank', 'c6 bank':'C6 Bank', 'banco c6':'C6 Bank',
+    'xp investimentos':'XP Investimentos', 'xp invest':'XP Invest',
+    'btg pactual':'BTG Pactual', 'banco btg':'BTG',
+    'banco inter':'Inter', 'inter bank':'Inter',
+    'bradesco':'Bradesco', 'itaú':'Itaú', 'itau':'Itaú',
+    'santander':'Santander', 'banco do brasil':'Banco do Brasil', 'bb ':'Banco do Brasil',
+    'caixa econômica':'Caixa', 'caixa economica':'Caixa',
+    'sicoob':'Sicoob', 'sicredi':'Sicredi', 'will bank':'Will Bank',
+    'neon banco':'Neon', 'banco neon':'Neon', 'next bank':'Next',
+    'sofisa':'Sofisa', 'agibank':'Agibank', 'bs2':'BS2', 'modalmais':'Modal'
+  };
+  for (const [key, label] of Object.entries(bankMap)) {
+    if (low.includes(key)) return label;
+  }
+  return null;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MAIN FLOW
+// ══════════════════════════════════════════════════════════════
+async function startAnalysis() {
+  if (!uploadedFiles.length) return showError('Por favor, suba ao menos um extrato.');
+  hideError();
+
+  document.getElementById('setup-section').style.display  = 'none';
+  document.getElementById('loading-section').style.display = 'block';
+
+  // yield to allow spinner to render
+  await new Promise(r => setTimeout(r, 80));
+
+  try {
+    let allTxs = [];
+    for (const f of uploadedFiles) {
+      let txs = [];
+      if (isExcel(f)) {
+        const buffer = await readBuffer(f);
+        txs = parseXLSX(buffer);
+      } else {
+        const text = await readText(f);
+        txs = autoparse(text);
+      }
+      allTxs = allTxs.concat(txs);
+    }
+
+    if (!allTxs.length) throw new Error('Não encontrei transações nos arquivos. Verifique se são CSV ou OFX válidos.');
+
+    const result = buildReport(allTxs);
+    renderResults(result);
+  } catch (e) {
+    document.getElementById('setup-section').style.display  = 'block';
+    document.getElementById('loading-section').style.display = 'none';
+    showError(e.message);
+  }
+}
+
+function buildReport(txs) {
+  const incomeTxs = [];
+  const catMap    = {};  // key → []
+  CATS.forEach(c => catMap[c.key] = []);
+  catMap['outros'] = [];
+
+  for (const tx of txs) {
+    const cls = classify(tx);
+    if (cls === 'income') {
+      incomeTxs.push(tx);
+    } else if (cls === 'income_portabilidade') {
+      // Rotula como portabilidade de salário com nome do banco
+      const banco = portabilidadeLabel(tx.desc);
+      const label = banco ? `${banco} (portabilidade de salário)` : `${tx.desc} (portabilidade de salário)`;
+      incomeTxs.push({ ...tx, desc: label });
+    } else if (cls !== 'ignore') {
+      if (!catMap[cls]) catMap[cls] = [];
+      catMap[cls].push({ ...tx, amount: Math.abs(tx.amount) });
+    }
+  }
+
+  // ── Ordenar transações por valor decrescente em cada categoria
+  incomeTxs.sort((a, b) => b.amount - a.amount);
+  Object.values(catMap).forEach(arr => arr.sort((a, b) => b.amount - a.amount));
+
+  // Determine month from dates
+  const allDates = txs.map(t => t.date).filter(Boolean);
+  const month = guessMonth(allDates);
+
+  const incomeTotal  = incomeTxs.reduce((s, t) => s + t.amount, 0);
+  const expenseTotal = Object.values(catMap).flat().reduce((s, t) => s + t.amount, 0);
+  const balance      = incomeTotal - expenseTotal;
+
+  // Build categories array (non-empty only)
+  const categories = [];
+  for (const cat of CATS) {
+    const items = catMap[cat.key];
+    if (!items.length) continue;
+    categories.push({ ...cat, total: items.reduce((s,t)=>s+t.amount,0), transactions: items });
+  }
+  if (catMap['outros'].length) {
+    const items = catMap['outros'];
+    categories.push({ key:'outros', name:'Outros', icon:'💸', color:'#14b8a6', total: items.reduce((s,t)=>s+t.amount,0), transactions: items });
+  }
+  categories.sort((a,b) => b.total - a.total);
+
+  // Income summary
+  const incomeSummary = buildIncomeSummary(incomeTxs, incomeTotal);
+  const monthSummary  = buildMonthSummary(incomeTotal, expenseTotal, balance, categories);
+
+  return {
+    mes: month,
+    income: { total: incomeTotal, transactions: incomeTxs, summary: incomeSummary },
+    expenses: { total: expenseTotal, categories },
+    balance,
+    month_summary: monthSummary
+  };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SUMMARY GENERATORS
+// ══════════════════════════════════════════════════════════════
+function buildIncomeSummary(txs, total) {
+  if (!txs.length) return 'Nenhuma entrada identificada como renda no período.';
+  if (txs.length === 1) return `Renda de ${fmt(txs[0].amount)} proveniente de "${txs[0].desc}" no dia ${txs[0].date}.`;
+  const portab = txs.filter(t => t.desc.includes('portabilidade'));
+  const salary = txs.filter(t => !t.desc.includes('portabilidade'));
+  const parts = [];
+  if (salary.length)  parts.push(`${salary.length} entrada${salary.length>1?'s':''} de salário/renda`);
+  if (portab.length)  parts.push(`${portab.length} portabilidade${portab.length>1?'s':''} de salário`);
+  return `${parts.join(' e ')} identificada${txs.length>1?'s':''}, totalizando ${fmt(total)}.`;
+}
+
+function buildMonthSummary(income, expenses, balance, cats) {
+  if (!income && !expenses) return 'Não foi possível identificar transações com clareza no arquivo.';
+  const savePct = income > 0 ? Math.round((balance / income) * 100) : 0;
+  const top2 = cats.slice(0,2).map(c => c.name.toLowerCase()).join(' e ');
+  let text = '';
+  if (income > 0) text += `Sua renda no período foi de ${fmt(income)}. `;
+  if (cats.length) text += `Os maiores gastos foram com ${top2}. `;
+  if (balance >= 0) text += `Você ficou com saldo positivo de ${fmt(balance)}${income > 0 ? `, guardando ${savePct}% da renda` : ''}.`;
+  else text += `Os gastos superaram a renda em ${fmt(Math.abs(balance))}.`;
+  return text;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════════
+function renderResults(data) {
+  document.getElementById('loading-section').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+
+  const bal    = data.balance;
+  const isPos  = bal >= 0;
+  const cats   = data.expenses.categories;
+  const maxCat = cats[0]?.total || 1;
+  const savePct = data.income.total > 0 ? ((bal / data.income.total) * 100).toFixed(0) : 0;
+
+  let html = '';
+
+  html += `<div class="banner">
+    <div class="banner-month">📅 ${data.mes}</div>
+    <div class="banner-text">${h(data.month_summary)}</div>
+  </div>`;
+
+  html += `<div class="summary-row">
+    <div class="sum-card s-income"><div class="s-icon">💚</div><div class="s-label">Renda</div><div class="s-amount">${fmt(data.income.total)}</div></div>
+    <div class="sum-card s-expense"><div class="s-icon">🔴</div><div class="s-label">Gastos</div><div class="s-amount">${fmt(data.expenses.total)}</div></div>
+    <div class="sum-card s-balance"><div class="s-icon">${isPos?'✅':'⚠️'}</div><div class="s-label">Saldo</div><div class="s-amount" style="color:${isPos?'var(--green)':'var(--red)'}">${fmt(Math.abs(bal))}</div></div>
+  </div>`;
+
+  if (data.income.transactions.length) {
+    html += `<div class="card">
+      <div class="sec-header"><span class="sh-icon">💰</span><h3>Renda do mês</h3><span class="sh-total green">${fmt(data.income.total)}</span></div>
+      <p style="font-size:13px;color:var(--g400);margin-bottom:12px;line-height:1.5">${h(data.income.summary)}</p>
+      <div>${data.income.transactions.map(t=>`
+        <div class="tx-row">
+          <span class="tx-date">${h(t.date)}</span>
+          <span class="tx-desc">${h(t.desc)}</span>
+          <span class="tx-amt pos">+${fmt(t.amount)}</span>
+        </div>`).join('')}</div>
+    </div>`;
+  }
+
+  if (cats.length) {
+    html += `<div class="card">
+      <div class="sec-header"><span class="sh-icon">💸</span><h3>Gastos por categoria</h3><span class="sh-total red">${fmt(data.expenses.total)}</span></div>
+      ${cats.map((cat,i)=>{
+        const pct = data.expenses.total > 0 ? ((cat.total/data.expenses.total)*100).toFixed(0) : 0;
+        const bp  = ((cat.total/maxCat)*100).toFixed(0);
+        return `<div class="cat-bar-row">
+          <div class="cat-emoji">${cat.icon}</div>
+          <div class="cat-info">
+            <div class="cat-name">${h(cat.name)}</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${bp}%;background:${cat.color}"></div></div>
+          </div>
+          <div class="cat-right"><div class="cat-total">${fmt(cat.total)}</div><div class="cat-pct">${pct}%</div></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+    html += `<div class="cat-grid">`;
+    cats.forEach((cat,i)=>{
+      const pct = data.expenses.total > 0 ? ((cat.total/data.expenses.total)*100).toFixed(0) : 0;
+      const bp  = ((cat.total/maxCat)*100).toFixed(0);
+      const id  = `ctxs-${i}`;
+      const txs = cat.transactions || [];
+      html += `<div class="cat-detail-card">
+        <div class="cd-head"><span class="cd-icon">${cat.icon}</span><span class="cd-name">${h(cat.name)}</span></div>
+        <div class="cd-amount">${fmt(cat.total)}</div>
+        <div class="cd-meta">${pct}% dos gastos · ${txs.length} transaç${txs.length===1?'ão':'ões'}</div>
+        <div class="cd-bar-bg"><div class="cd-bar-fill" style="width:${bp}%;background:${cat.color}"></div></div>
+        ${txs.length?`<span class="toggle-link" onclick="toggleDetail('${id}',this)">ver detalhes ▾</span>
+        <div class="cd-txs" id="${id}">${txs.map(t=>`
+          <div class="cd-tx-row">
+            <span class="cd-tx-date">${h(t.date)}</span>
+            <span class="cd-tx-desc">${h(t.desc)}</span>
+            <span class="cd-tx-amt">${fmt(t.amount)}</span>
+          </div>`).join('')}
+        </div>`:''}
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<div class="balance-card">
+    <div class="bal-label">resultado do mês</div>
+    <div class="bal-badge ${isPos?'pos':'neg'}">${isPos?'✅ Você ficou no positivo!':'⚠️ Gastos acima da renda'}</div>
+    <div class="bal-amount ${isPos?'pos':'neg'}">${fmt(Math.abs(bal))}</div>
+    <div class="bal-desc">${isPos
+      ? `Parabéns! Você economizou ${savePct}% da sua renda neste mês.`
+      : `Seus gastos superaram a renda em ${fmt(Math.abs(bal))}. Vale revisar os maiores itens.`
+    }</div>
+  </div>`;
+
+  document.getElementById('results-content').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════
+function findCol(headers, candidates) {
+  for (const c of candidates) {
+    const i = headers.findIndex(h => h.includes(c));
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+function splitCSVLine(line, delim) {
+  const cols = []; let cur = ''; let inQ = false;
+  for (const ch of line) {
+    if (ch === '"') { inQ = !inQ; continue; }
+    if (ch === delim && !inQ) { cols.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  cols.push(cur.trim());
+  return cols;
+}
+
+function parseAmt(s) {
+  if (!s) return 0;
+  s = String(s).trim().replace(/\s/g,'');
+  // Remove currency symbols
+  s = s.replace(/[R$€£¥]/g,'');
+  // Handle Brazilian format: 1.234,56 → 1234.56
+  if (/^\-?[\d.]+,\d{1,2}$/.test(s)) s = s.replace(/\./g,'').replace(',','.');
+  // Remove thousands sep if remaining dots aren't decimal
+  s = s.replace(/,/g,'');
+  return parseFloat(s) || 0;
+}
+
+function normalizeDate(raw) {
+  if (!raw) return '';
+  raw = String(raw).trim();
+  // YYYYMMDD (OFX)
+  if (/^\d{8}/.test(raw)) {
+    const y=raw.slice(0,4), m=raw.slice(4,6), d=raw.slice(6,8);
+    return `${d}/${m}`;
+  }
+  // DD/MM/YYYY or DD/MM/YY
+  if (/^\d{2}[\/\-]\d{2}/.test(raw)) return raw.slice(0,5).replace('-','/');
+  // YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(8,10)+'/'+raw.slice(5,7);
+  return raw.slice(0,5);
+}
+
+function cleanDesc(s) {
+  return String(s).trim()
+    .replace(/\s+/g,' ')
+    .replace(/^["']|["']$/g,'')
+    .slice(0, 60);
+}
+
+function guessMonth(dates) {
+  const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const counts = {};
+  dates.forEach(d => {
+    const m = d.slice(3,5);
+    if (m) counts[m] = (counts[m]||0) + 1;
+  });
+  const topMonth = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  if (!topMonth) return 'Período analisado';
+  const idx = parseInt(topMonth[0], 10) - 1;
+  return `${months[idx] || topMonth[0]} ${new Date().getFullYear()}`;
+}
+
+function fmt(n){ return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0); }
+function h(s){ if(typeof s!=='string') return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showError(msg){ const el=document.getElementById('error-box'); el.textContent='⚠️  '+msg; el.style.display='block'; }
+function hideError(){ document.getElementById('error-box').style.display='none'; }
+function resetApp(){ document.getElementById('results').style.display='none'; document.getElementById('setup-section').style.display='block'; document.getElementById('results-content').innerHTML=''; }
+function toggleDetail(id,el){ const box=document.getElementById(id); const open=box.classList.toggle('open'); el.textContent=open?'ocultar ▴':'ver detalhes ▾'; }
+
+async function saveAsImage(){
+  const el=document.getElementById('results-content');
+  try{
+    const canvas=await html2canvas(el,{backgroundColor:'#f0f4fb',scale:2,useCORS:true,logging:false});
+    const a=document.createElement('a');
+    a.download=`analise-financeira-${new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')}.png`;
+    a.href=canvas.toDataURL('image/png'); a.click();
+  } catch(e){ alert('Erro ao salvar: '+e.message); }
+}
+</script>
+</body>
+</html>
